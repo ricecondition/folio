@@ -6,7 +6,7 @@ wwwroot
 *.db
 *.db-wal
 *.db-shm
-
+.zed
 # Logs
 logs
 *.log
