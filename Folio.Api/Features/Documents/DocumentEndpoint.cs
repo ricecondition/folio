@@ -1,0 +1,107 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Folio.Api.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Folio.Api.Features.Documents;
+
+public static class DocumentEndpoint
+{
+    public static void MapDocumentEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/documents", async (FolioDbContext db) =>
+        {
+            var payload = await db.Documents
+                .AsNoTracking()
+                .Select(d => new
+                {
+                    d.Id,
+                    d.FileName,
+                    d.Status,
+                    d.ExceptionMessage,
+                    d.TokenUsage,
+                    d.Content,
+                    d.Evaluations,
+                    TemplateName = d.Template.Name,
+                    d.CreatedAt
+                })
+                .ToListAsync();
+
+            return Results.Ok(payload);
+        });
+    }
+
+    public static void MapDocumentPublicEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapPost("/documents", async ([FromForm] Guid templateId, [FromForm] IFormFile file, HttpContext httpContext, FolioDbContext db, DocumentProcessorAgent agent, CancellationToken ct) =>
+        {
+            if (!httpContext.Request.Headers.TryGetValue("X-Integration-Token", out var headerValue)) return Results.Unauthorized();
+            var token = headerValue.ToString().Trim();
+            if (string.IsNullOrEmpty(token)) return Results.Unauthorized();
+
+            var template = await db.Templates.Where(d => d.Id == templateId).FirstOrDefaultAsync(ct);
+            if (template is null) return Results.NotFound();
+            if (!template.Tokens.Any(t => t.TokenHash == token && t.IsActive)) return Results.Unauthorized();
+
+            var agentInstructions = new ProcessDocumentRequest
+            {
+                Schema = template.Schema,
+                Rules = template.Rules.Where(r => r.IsActive).Select(r => new DocumentRule(){Identifier = r.Identifier, Text = r.Text}).ToList(),
+                Description = template.Description,
+            };
+
+
+            try
+            {
+                var agentResponse = await agent.ProcessDocumentAsync(agentInstructions, file, ct);
+
+                var options = new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true,
+                };
+
+                var agentResponsePayload = JsonSerializer.Deserialize<ProcessDocumentResponse>(agentResponse.Text, options) ?? throw new Exception("no valid payload returned");
+                var tokenUsage = agentResponse.Usage?.TotalTokenCount ?? 0;
+
+                var document = new Document()
+                {
+                    TemplateId = template.Id,
+                    FileName = file.FileName,
+                    Content = agentResponsePayload.Content.ToString(),
+                    Evaluations = agentResponsePayload.Evaluations,
+                    Status = agentResponsePayload.Status,
+                    TokenUsage = tokenUsage
+                };
+
+                await db.Documents.AddAsync(document);
+                await db.SaveChangesAsync();
+
+                return Results.Ok(
+                    new
+                    {
+                        FileName = document.FileName,
+                        Evaluations = document.Evaluations,
+                        Status = document.Status,
+                        Content = agentResponsePayload.Content
+                    }
+                );
+            }
+            catch(Exception e)
+            {
+                var document = new Document()
+                {
+                    TemplateId = template.Id,
+                    FileName = file.FileName,
+                    Status = DocumentProcessingStatus.ExceptionThrown,
+                    ExceptionMessage = e.Message
+                };
+
+                await db.Documents.AddAsync(document);
+                await db.SaveChangesAsync();
+
+                return Results.Problem(e.Message);
+            }
+        }).DisableAntiforgery();
+    }
+}

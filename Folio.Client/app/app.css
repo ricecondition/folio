@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "@fontsource-variable/google-sans-flex";
+@plugin "daisyui" {
+  themes: corporate;
+}
+
+html {
+  font-family: "Google Sans Flex Variable";
+}

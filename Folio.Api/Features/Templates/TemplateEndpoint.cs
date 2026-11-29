@@ -1,0 +1,168 @@
+using System.Security.Cryptography;
+using Folio.Api.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Folio.Api.Features.Templates;
+
+public static class TemplateEndpoint
+{
+    public static void MapTemplateEndpoints(this IEndpointRouteBuilder app)
+    {
+        // Using raw SQL because the SQLite EF Core provider doesn't support native date comparison
+        app.MapGet("/templates", async (FolioDbContext db) => await db.Templates.FromSqlRaw("SELECT * FROM Templates ORDER BY UpdatedAt DESC").AsNoTracking().ToListAsync());
+
+        app.MapGet("/templates/{id}", async (Guid id, FolioDbContext db) =>
+        {
+            var template = await db.Templates
+                .AsNoTracking()
+                .Where(t => t.Id == id)
+                .Select(t => new
+                {
+                    t.Name,
+                    t.Description,
+                    t.CreatedAt,
+                    t.UpdatedAt,
+                    t.Rules,
+                    t.Tokens
+                })
+                .FirstOrDefaultAsync();
+
+            return template is null ? Results.NotFound() : Results.Ok(template);
+        });
+
+        app.MapPost("/templates", async (CreateTemplateRequest payload, FolioDbContext db) =>
+        {
+            var template = new Template()
+            {
+                Name = payload.Name,
+                Description = payload.Description,
+                Schema = payload.Schema.ToJsonString(),
+                Rules = payload.Rules,
+            };
+
+            await db.Templates.AddAsync(template);
+            await db.SaveChangesAsync();
+
+            return Results.Ok(template);
+        });
+
+        app.MapPatch("/templates/{id}", async (CreateTemplateRequest payload, Guid id, FolioDbContext db) =>
+        {
+            var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == id);
+
+            if (template is null) return Results.NotFound();
+
+            template.Name = payload.Name;
+            template.Description = payload.Description;
+            template.Rules = payload.Rules;
+            template.Schema = payload.Schema.ToJsonString();
+            template.UpdatedAt = DateTimeOffset.UtcNow;
+
+            await db.SaveChangesAsync();
+
+            return Results.Ok();
+        });
+
+
+        app.MapPost("/templates/{id}/rules", async (Guid id, CreateTemplateRuleRequest payload, FolioDbContext db) =>
+        {
+            var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == id);
+            if (template is null) return Results.NotFound();
+
+            var existingRule = template.Rules.FirstOrDefault(r => r.Identifier == payload.Identifier);
+            if (existingRule is not null) return Results.Conflict("A rule with the same identifier already exists for this template");
+
+            TemplateRule rule = new()
+            {
+                Identifier = payload.Identifier,
+                Text = payload.Text,
+            };
+
+            template.Rules.Add(rule);
+            await db.SaveChangesAsync();
+
+            return Results.Ok();
+        });
+
+        app.MapPut("/templates/{id}/rules/{ruleId}", async (Guid id, Guid ruleId, UpdateTemplateRuleRequest payload, FolioDbContext db) =>
+        {
+            var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == id);
+            if (template is null) return Results.NotFound();
+
+            var rule = template.Rules.FirstOrDefault(r => r.Id == ruleId);
+            if (rule is null) return Results.NotFound();
+
+            if (rule.Identifier != payload.Identifier)
+            {
+                if (template.Rules.Any(r => r.Identifier == payload.Identifier)) return Results.Conflict("A rule with the same identifier already exists for this template");
+                rule.Identifier = payload.Identifier;
+            }
+
+            if (rule.Text != payload.Text) rule.Text = payload.Text;
+            if (rule.IsActive != payload.IsActive) rule.IsActive = payload.IsActive;
+
+            await db.SaveChangesAsync();
+
+            return Results.Ok();
+        });
+
+        app.MapDelete("/templates/{id}/rules/{ruleId}", async (Guid id, Guid ruleId, FolioDbContext db) =>
+        {
+            var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == id);
+            if (template is null) return Results.NotFound();
+
+            if (!template.Rules.Any(r => r.Id == ruleId)) return Results.NotFound();
+
+            template.Rules = template.Rules.Where(r => r.Id != ruleId).ToList();
+            await db.SaveChangesAsync();
+
+            return Results.Ok();
+        });
+
+        app.MapPost("/templates/{id}/tokens", async (CreateTemplateTokenRequest payload, Guid id, FolioDbContext db) =>
+        {
+            if (String.IsNullOrWhiteSpace(payload.Name)) return Results.Problem("Name cannot be empty");
+
+            var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == id);
+            if (template is null) return Results.NotFound();
+
+            if (template.Tokens.Any(t => t.Name == payload.Name)) return Results.Conflict("A token with the same name exists");
+
+            var token = new TemplateToken
+            {
+                Name = payload.Name,
+                TokenHash = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant()
+            };
+
+            template.Tokens.Add(token);
+            await db.SaveChangesAsync();
+            return Results.Created();
+        });
+
+        app.MapDelete("/templates/{id}/tokens/{tokenId}", async (Guid id, Guid tokenId, FolioDbContext db) =>
+        {
+            var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == id);
+            if (template is null) return Results.NotFound();
+
+            template.Tokens = template.Tokens.Where(t => t.Id != tokenId).ToList();
+
+            await db.SaveChangesAsync();
+            return Results.Ok();
+
+        });
+
+        app.MapPost("/schemas", async ([FromForm] string userInstruction, [FromForm] IFormFile file, SchemaExtractorAgent agent, CancellationToken ct) =>
+        {
+            try
+            {
+                var schema = await agent.ExtractJsonSchemaAsync(userInstruction, file, ct);
+                return Results.Ok(schema);
+            }
+            catch (Exception ex)
+            {
+                return Results.Problem(ex.Message);
+            }
+        }).DisableAntiforgery();
+    }
+}

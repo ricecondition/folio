@@ -1,0 +1,70 @@
+services:
+  db:
+    image: postgres:latest
+    container_name: db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    # volumes:
+    #   - postgres_data:/var/lib/postgresql/data
+    # healthcheck:
+    #   test: ["CMD-SHELL", "pg_isready -U postgres"]
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 5
+
+  # redis:
+  #   image: redis:latest
+  #   container_name: redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+    # volumes:
+    #   - redis_data:/data
+    # healthcheck:
+    #   test: ["CMD", "redis-cli", "ping"]
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 5
+
+  # seaweedfs:
+  #   image: chrislusf/seaweedfs
+  #   container_name: seaweedfs
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8333:8333"   # S3 API (.NET App)
+  #     - "9333:9333"   # Master Web UI (Cluster status)
+  #     - "8888:8888"   # Filer Web UI (File & Bucket browser)
+  #     - "23646:23646" # Admin Console (Management UI)
+  #   command: server -dir=/data -s3
+    # volumes:
+    #   - seaweedfs_data:/data
+
+  # keycloak:
+  #   image: quay.io/keycloak/keycloak:latest
+  #   container_name: keycloak
+  #   restart: unless-stopped
+  #   environment:
+  #     KC_DB: postgres
+  #     KC_DB_URL: jdbc:postgresql://db:5432/postgres
+  #     KC_DB_USERNAME: postgres
+  #     KC_DB_PASSWORD: postgres
+  #     KEYCLOAK_ADMIN: admin
+  #     KEYCLOAK_ADMIN_PASSWORD: admin
+  #   ports:
+  #     - "8080:8080"
+  #   command: start-dev
+  #   depends_on:
+  #     - db
+    # volumes:
+    #   - keycloak_data:/opt/keycloak/data
+
+# volumes:
+#   postgres_data:
+#   redis_data:
+#   seaweedfs_data:
+#   keycloak_data:
