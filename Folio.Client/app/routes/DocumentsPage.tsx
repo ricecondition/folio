@@ -35,11 +35,12 @@ const DocumentsPage = () => {
   const columns: GridColDef<(typeof documents)[number]>[] = [
     //{ field: 'id', headerName: 'ID', flex: 0.3},
     { field: 'templateName', headerName: 'Template Name', flex: 0.8 },
-    { field: 'fileName', headerName: 'Name', flex: 1.5 },
-    { field: "createdAt", headerName: 'Created', type: "dateTime", flex: 1, valueGetter: (v) => new Date(v)},
+    { field: 'fileName', headerName: 'File Name', flex: 1.2 },
+    { field: "createdAt", headerName: 'Posted At', type: "dateTime", flex: 1, valueGetter: (v) => new Date(v)},
     { field: "status", headerName: 'Status', type: "string", flex: 0.7, },
     { field: "exceptionMessage", headerName: 'Error Message', flex: 1 },
-    { field: "tokenUsage", headerName: "Token Usage", type: "number", flex: 0.7},
+    { field: "inputTokenUsage", headerName: "ITU", type: "number", flex: 0.3, description: "Input Token Usage"},
+    { field: "outputTokenUsage", headerName: "OTU", type: "number", flex: 0.3, description: "Output Token Usage"},
     { field: "content", headerName: 'Content', type: "longText", flex: 1, },
     { field: "evaluations", headerName: 'Rule Evaluations', type: "longText", valueGetter: (v) => JSON.stringify(evaluationsListToObject(v)), flex: 1,},
   ];

@@ -20,7 +20,8 @@ public static class DocumentEndpoint
                     d.FileName,
                     d.Status,
                     d.ExceptionMessage,
-                    d.TokenUsage,
+                    d.InputTokenUsage,
+                    d.OutputTokenUsage,
                     d.Content,
                     d.Evaluations,
                     TemplateName = d.Template.Name,
@@ -62,7 +63,8 @@ public static class DocumentEndpoint
                 };
 
                 var agentResponsePayload = JsonSerializer.Deserialize<ProcessDocumentResponse>(agentResponse.Text, options) ?? throw new Exception("no valid payload returned");
-                var tokenUsage = agentResponse.Usage?.TotalTokenCount ?? 0;
+                var inputTokenUsage = agentResponse.Usage?.InputTokenCount ?? 0;
+                var outputTokenUsage = agentResponse.Usage?.OutputTokenCount ?? 0;
 
                 var document = new Document()
                 {
@@ -71,7 +73,8 @@ public static class DocumentEndpoint
                     Content = agentResponsePayload.Content.ToString(),
                     Evaluations = agentResponsePayload.Evaluations,
                     Status = agentResponsePayload.Status,
-                    TokenUsage = tokenUsage
+                    InputTokenUsage = inputTokenUsage,
+                    OutputTokenUsage = outputTokenUsage
                 };
 
                 await db.Documents.AddAsync(document);

@@ -10,7 +10,8 @@ public class Document
     public string FileName { get; set; } = string.Empty;
     public required DocumentProcessingStatus Status { get; set; }
     public string? ExceptionMessage { get; set; }
-    public long TokenUsage { get; set; } = 0;
+    public long InputTokenUsage { get; set; } = 0;
+    public long OutputTokenUsage { get; set; } = 0;
     [Column(TypeName = "jsonb")]
     public string? Content { get; set; }
     public List<DocumentRuleEvaluation> Evaluations { get; set; } = []!;

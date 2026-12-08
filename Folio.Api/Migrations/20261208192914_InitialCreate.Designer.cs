@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Folio.Api.Migrations
 {
     [DbContext(typeof(FolioDbContext))]
-    [Migration("20261128151221_InitialMigration")]
-    partial class InitialMigration
+    [Migration("20261208192914_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -40,14 +40,17 @@ namespace Folio.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("InputTokenUsage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("OutputTokenUsage")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TemplateId")
                         .HasColumnType("TEXT");
-
-                    b.Property<long>("TokenUsage")
-                        .HasColumnType("INTEGER");
 
                     b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Evaluations", "Folio.Api.Features.Documents.Document.Evaluations#DocumentRuleEvaluation", b1 =>
                         {

@@ -37,14 +37,17 @@ namespace Folio.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("InputTokenUsage")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("OutputTokenUsage")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
                     b.Property<Guid>("TemplateId")
                         .HasColumnType("TEXT");
-
-                    b.Property<long>("TokenUsage")
-                        .HasColumnType("INTEGER");
 
                     b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Evaluations", "Folio.Api.Features.Documents.Document.Evaluations#DocumentRuleEvaluation", b1 =>
                         {

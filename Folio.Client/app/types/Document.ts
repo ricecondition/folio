@@ -7,7 +7,8 @@ export type Document = {
   templateName: string;
   createdAt: Date;
   exceptionMessage: string | null | undefined;
-  tokenUsage: number;
+  inputTokenUsage: number;
+  outputTokenUsage: number;
 };
 
 export type Evalutaion = {

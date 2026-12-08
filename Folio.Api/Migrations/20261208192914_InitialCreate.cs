@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Folio.Api.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMigration : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -183,7 +183,8 @@ namespace Folio.Api.Migrations
                     FileName = table.Column<string>(type: "TEXT", nullable: false),
                     Status = table.Column<int>(type: "INTEGER", nullable: false),
                     ExceptionMessage = table.Column<string>(type: "TEXT", nullable: true),
-                    TokenUsage = table.Column<long>(type: "INTEGER", nullable: false),
+                    InputTokenUsage = table.Column<long>(type: "INTEGER", nullable: false),
+                    OutputTokenUsage = table.Column<long>(type: "INTEGER", nullable: false),
                     Content = table.Column<string>(type: "jsonb", nullable: true),
                     CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
                     Evaluations = table.Column<string>(type: "TEXT", nullable: false)
