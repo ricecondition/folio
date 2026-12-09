@@ -19,12 +19,8 @@ public class DocumentProcessorAgent
         );
     }
 
-    public async Task<AgentResponse> ProcessDocumentAsync(ProcessDocumentRequest request, IFormFile file, CancellationToken ct)
+    public async Task<AgentResponse> ProcessDocumentAsync(ProcessDocumentRequest request, DataContent fileContent, CancellationToken ct)
     {
-        using var memoryStream = new MemoryStream();
-        await file.CopyToAsync(memoryStream, cancellationToken: ct);
-        byte[] fileBytes = memoryStream.ToArray();
-        var fileContent = new DataContent(fileBytes, file.ContentType);
 
         var serializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {

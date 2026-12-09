@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Folio.Api.Data;
+using Folio.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 
 namespace Folio.Api.Features.Documents;
 
@@ -48,14 +50,20 @@ public static class DocumentEndpoint
             var agentInstructions = new ProcessDocumentRequest
             {
                 Schema = template.Schema,
-                Rules = template.Rules.Where(r => r.IsActive).Select(r => new DocumentRule(){Identifier = r.Identifier, Text = r.Text}).ToList(),
+                Rules = template.Rules.Where(r => r.IsActive).Select(r => new DocumentRule() { Identifier = r.Identifier, Text = r.Text }).ToList(),
                 Description = template.Description,
             };
+
+            using var memoryStream = new MemoryStream();
+            await file.CopyToAsync(memoryStream, cancellationToken: ct);
+            byte[] fileBytes = memoryStream.ToArray();
 
 
             try
             {
-                var agentResponse = await agent.ProcessDocumentAsync(agentInstructions, file, ct);
+                if(ImageService.IsBlurred(fileBytes)) throw new ImageIsBlurryException("Image is blurry");
+                var fileContent = new DataContent(fileBytes, file.ContentType);
+                var agentResponse = await agent.ProcessDocumentAsync(agentInstructions, fileContent, ct);
 
                 var options = new JsonSerializerOptions
                 {
@@ -77,8 +85,8 @@ public static class DocumentEndpoint
                     OutputTokenUsage = outputTokenUsage
                 };
 
-                await db.Documents.AddAsync(document);
-                await db.SaveChangesAsync();
+                await db.Documents.AddAsync(document, ct);
+                await db.SaveChangesAsync(ct);
 
                 return Results.Ok(
                     new
@@ -92,16 +100,20 @@ public static class DocumentEndpoint
             }
             catch(Exception e)
             {
+
+                var isBlurry = e is ImageIsBlurryException;
+      
                 var document = new Document()
                 {
                     TemplateId = template.Id,
                     FileName = file.FileName,
-                    Status = DocumentProcessingStatus.ExceptionThrown,
-                    ExceptionMessage = e.Message
+                    Status = isBlurry ? DocumentProcessingStatus.Blurry : DocumentProcessingStatus.ExceptionThrown,
+                    ExceptionMessage = isBlurry ? null : e.Message
                 };
+                
 
-                await db.Documents.AddAsync(document);
-                await db.SaveChangesAsync();
+                await db.Documents.AddAsync(document,ct);
+                await db.SaveChangesAsync(ct);
 
                 return Results.Problem(e.Message);
             }
