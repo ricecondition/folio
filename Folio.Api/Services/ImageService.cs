@@ -4,6 +4,12 @@ namespace Folio.Api.Services;
 
 public static class ImageService
 {    
+    public static bool IsBlurred(SKBitmap bitmap, double threshold = 100.0)
+    {
+        if (bitmap is null) throw new InvalidOperationException("Unable to decode image bytes.");
+        return ComputeLaplacianVariance(bitmap) < threshold;
+    }
+
     public static bool IsBlurred(byte[] imageBytes, double threshold = 100.0)
     {
         using var bitmap = SKBitmap.Decode(imageBytes);

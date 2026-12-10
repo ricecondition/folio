@@ -61,7 +61,27 @@ public static class DocumentEndpoint
 
             try
             {
-                if(ImageService.IsBlurred(fileBytes)) throw new ImageIsBlurryException("Image is blurry");
+                var fileType = FileFormatRecognitionService.Detect(fileBytes);
+                
+                if(fileType == FileType.Image)
+                {
+                    if(ImageService.IsBlurred(fileBytes)) throw new ImageIsBlurryException("Image is blurry");
+                }
+                else if(fileType == FileType.Pdf)
+                {
+                    var bitmaps = PdfToImageConversionService.ConvertToImages(fileBytes);
+                    foreach(var bitmap in bitmaps)
+                    {
+                        if(ImageService.IsBlurred(bitmap)) throw new ImageIsBlurryException("Image is blurry");
+                    }
+                }
+                else
+                {
+                    throw new Exception("File type not supported");
+                }
+                
+                
+
                 var fileContent = new DataContent(fileBytes, file.ContentType);
                 var agentResponse = await agent.ProcessDocumentAsync(agentInstructions, fileContent, ct);
 
