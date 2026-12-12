@@ -5,6 +5,7 @@ using Folio.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
+using PDFtoImage;
 
 namespace Folio.Api.Features.Documents;
 
@@ -57,8 +58,7 @@ public static class DocumentEndpoint
             using var memoryStream = new MemoryStream();
             await file.CopyToAsync(memoryStream, cancellationToken: ct);
             byte[] fileBytes = memoryStream.ToArray();
-
-
+            
             try
             {
                 var fileType = FileFormatRecognitionService.Detect(fileBytes);
@@ -69,10 +69,15 @@ public static class DocumentEndpoint
                 }
                 else if(fileType == FileType.Pdf)
                 {
-                    var bitmaps = PdfToImageConversionService.ConvertToImages(fileBytes);
-                    foreach(var bitmap in bitmaps)
+                    memoryStream.Position = 0;
+                    #pragma warning disable CA1416 // Validate platform compatibility
+                    foreach(var bitmap in Conversion.ToImages(memoryStream, leaveOpen: true, options: new RenderOptions(Dpi: 150)))
+                    #pragma warning restore CA1416 // Validate platform compatibility
                     {
-                        if(ImageService.IsBlurred(bitmap)) throw new ImageIsBlurryException("Image is blurry");
+                        using(bitmap)
+                        {
+                            if(ImageService.IsBlurred(bitmap)) throw new ImageIsBlurryException("Image is blurry");
+                        }
                     }
                 }
                 else
