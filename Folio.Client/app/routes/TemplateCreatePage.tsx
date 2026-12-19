@@ -71,14 +71,14 @@ const TemplateCreatePage = () => {
 
     <div className="flex h-full justify-between overflow-hidden">
       <SchemaBuilder className="min-w-3/12" value={schema} onChange={setSchema} />
-      <div className="flex flex-col max-w-4/12 mx-5 justify-between">
-        <form onSubmit={callParserAgent}>
+      <div className="flex flex-col max-w-4/12 mx-5 min-h-0">
+        <form onSubmit={callParserAgent} className="flex flex-col flex-1 min-h-0">
           <h1 className="text-md font-semibold">Parsing Agent ✨</h1>
           <p className="font-extralight">Upload a document, I will parse the schema for you! Guide me with your comments for customization</p>
           <input required className="file-input file-input-primary file-input-sm my-5" type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-          <div className="flex flex-col">
+          <div className="flex flex-col flex-1 min-h-0">
             <h1 className="text-xs text-gray-700 mb-2">Customization and Guidance Comments</h1>
-            <textarea className="textarea textarea-primary textarea-md h-40 w-full outline-none" value={comment} onChange={(e) => setComment(e.target.value)} />
+            <textarea className="textarea textarea-primary textarea-md flex-1 min-h-0 w-full outline-none" value={comment} onChange={(e) => setComment(e.target.value)} />
             {
               errorMessage && <div className="my-3 p-2 border-3 border-red-400 bg-red-600 rounded-lg">
                 <h1 className="text-white text-sm" >An error was encountered</h1>
@@ -122,7 +122,7 @@ const TemplateCreatePage = () => {
               <span>1000</span>
             </div>
           </div>
-          <button type="submit" className="btn btn-neutral w-full mt-3">Save</button>
+          <button type="submit" className="btn btn-success w-full mt-3">Save</button>
         </form>
       </div>
     </div>
