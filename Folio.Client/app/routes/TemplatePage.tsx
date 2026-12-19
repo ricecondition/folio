@@ -4,14 +4,15 @@ import { useParams } from "react-router";
 import { deleteRuleService } from "~/api/deleteRuleService";
 import { deleteTokenService } from "~/api/deleteTokenService";
 import { getTemplateService } from "~/api/getTemplateService";
+import { patchTemplateService } from "~/api/patchTemplateService";
 import { updateRuleService } from "~/api/updateRuleService";
 import DataTable from "~/components/DataTable";
 import Spinner from "~/components/Spinner";
 import { CreateTemplateRuleModal } from "~/modals/CreateTemplateRuleModal";
 import { CreateTemplateTokenModal } from "~/modals/CreateTemplateTokenModal";
-import type { Template } from "~/types/Template";
 import type { TemplateRule, TemplateToken, TemplateWithDetails } from "~/types/TemplateWithDetails";
 import type { UpdateRuleRequest } from "~/types/UpdateRuleRequest";
+import type { UpdateTemplateRequest } from "~/types/UpdateTemplateRequest";
 import LoadingErrorWrapper from "~/wrappers/LoadingErrorWrapper";
 
 const TemplatePage = () => {
@@ -28,9 +29,16 @@ const TemplatePage = () => {
   const [ruleModalIsOpen, setRuleModalIsOpen] = useState<boolean>(false);
   const [tokenModalIsOpen, setTokenModalIsOpen] = useState<boolean>(false);
 
+  const [updateTemplateRequest, setUpdateTemplateRequest] = useState<UpdateTemplateRequest>();
+
   const fetchData = async () => {
     const payload: TemplateWithDetails = await getTemplateService(id!);
     setTemplate(payload);
+    updateUpdateTemplateRequest(payload);
+  };
+
+  const updateUpdateTemplateRequest = (template: TemplateWithDetails) => {
+    setUpdateTemplateRequest({name: template.name, description: template.description, laplacianVarianceThreshold: template.laplacianVarianceThreshold} as UpdateTemplateRequest)
   };
 
   const onPageLoad = async () => {
@@ -48,6 +56,12 @@ const TemplatePage = () => {
       setIsLoading(false);
     }
   }
+
+  const handleEdit = async () => {
+    await patchTemplateService(updateTemplateRequest!, id!);
+    await fetchData();
+    setDetailsInEditMode(false)
+  };
 
   const handleRuleDelete = async (ruleId: string) => {
     setRulesAreLoading(true);
@@ -157,8 +171,8 @@ const tokenModalConfirmed = async () => {
             {
               detailsInEditMode
                 ? <div className="flex justify-between">
-                    <button className="btn btn-outline btn-error w-5/11" onClick={() => setDetailsInEditMode(false)}>Cancel</button>
-                    <button className="btn btn-outline btn-success w-5/11">Save</button>
+                    <button className="btn btn-outline btn-error w-5/11" onClick={() => {setDetailsInEditMode(false); updateUpdateTemplateRequest(template!)}}>Cancel</button>
+                    <button className="btn btn-outline btn-success w-5/11" onClick={handleEdit}>Save</button>
                   </div>
                 :
                 <div className="flex flex-col">
@@ -170,16 +184,59 @@ const tokenModalConfirmed = async () => {
 
             <label className="label">Name</label>
             {detailsInEditMode ? (
-              <input type="text" className="input input-primary" defaultValue={template!.name} />
+              <input type="text" className="input input-primary" value={updateTemplateRequest!.name} onChange={(e) => setUpdateTemplateRequest(t => t ? {...t, name: e.target.value} : t)}/>
             ) : (
               <p className="mb-2">{template!.name}</p>
             )}
 
             <label className="label">Description</label>
             {detailsInEditMode ? (
-              <textarea className="textarea h-50 textarea-primary" defaultValue={template!.description} />
+              <textarea className="textarea h-50 textarea-primary" value={updateTemplateRequest!.description} onChange={(e) => setUpdateTemplateRequest(t => t ? {...t, description: e.target.value} : t)}/>
             ) : (
               <article className="prose mb-2">{template!.description}</article>
+            )}
+
+            <label className="label">Laplacian Variance Threshold</label>
+            {detailsInEditMode ? (
+            <div className="w-full">
+              <input type="range" min={0} max={1000} value={updateTemplateRequest?.laplacianVarianceThreshold} onChange={(e) => setUpdateTemplateRequest(t => t ? {...t, laplacianVarianceThreshold: e.target.valueAsNumber} : t)} className="range w-full" step={200} />
+              <div className="flex justify-between px-2.5 mt-2 text-xs">
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+              </div>
+              <div className="flex justify-between px-2.5 mt-2 text-xs">
+                <span>0</span>
+                <span>200</span>
+                <span>400</span>
+                <span>600</span>
+                <span>800</span>
+                <span>1000</span>
+              </div>
+            </div>
+            ) : (
+            <div className="w-full mb-2">
+              <input type="range" min={0} disabled max={1000} value={template?.laplacianVarianceThreshold} className="range w-full" step={200} />
+              <div className="flex justify-between px-2.5 mt-2 text-xs">
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+                <span>|</span>
+              </div>
+              <div className="flex justify-between px-2.5 mt-2 text-xs">
+                <span>0</span>
+                <span>200</span>
+                <span>400</span>
+                <span>600</span>
+                <span>800</span>
+                <span>1000</span>
+              </div>
+            </div>
             )}
 
             {
