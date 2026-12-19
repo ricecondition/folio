@@ -1,7 +1,6 @@
 import { authFetch } from "./api";
 import type { ErrorPayload } from "~/types/ErrorPayload";
 import type { PostRuleRequest } from "~/types/PostRuleRequest";
-import type { Template } from "~/types/Template";
 
 export const postRuleService = async (templateId: string, payload: PostRuleRequest) => {
   const res = await authFetch(`/api/templates/${templateId}/rules`, {

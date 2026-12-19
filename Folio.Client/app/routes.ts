@@ -10,6 +10,7 @@ export default [
     route("/templates", "routes/TemplatesPage.tsx"),
     route("/templates/new", "routes/TemplateCreatePage.tsx"),
     route("/templates/:id", "routes/TemplatePage.tsx"),
+    route("/templates/:id/schema", "routes/TemplateSchemaUpdatePage.tsx"),
     route("/documents", "routes/DocumentsPage.tsx"),
     route("/test", "routes/TestApiPage.tsx")
   ])

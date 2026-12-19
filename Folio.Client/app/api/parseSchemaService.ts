@@ -15,7 +15,7 @@ const parseSchemaService = async (comment: string, file: File) => {
 
   if (!res.ok) {
     const errorPayload: ErrorPayload = await res.json();
-    throw Error(errorPayload.title);
+    throw Error(errorPayload.detail);
   }
 
   return res.json();

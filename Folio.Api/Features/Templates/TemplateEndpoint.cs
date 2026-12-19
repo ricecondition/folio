@@ -153,6 +153,36 @@ public static class TemplateEndpoint
 
         });
 
+        app.MapGet("/templates/{id}/schema", async (Guid id, FolioDbContext db) =>
+        {
+            var templateSchema = await db.Templates.AsNoTracking().Where(t => t.Id == id).Select(t => t.Schema).FirstOrDefaultAsync();
+            if(templateSchema is null) return Results.NotFound();
+
+            var schema = new {Schema = JsonDocument.Parse(templateSchema).RootElement.Clone()};
+
+            return Results.Ok(schema);
+        });
+
+        app.MapPatch("/templates/{id}/schema", async (Guid id, UpdateTemplateSchemaRequest payload, FolioDbContext db) =>
+        {
+            var template = await db.Templates.Where(t => t.Id == id).FirstOrDefaultAsync();
+            if(template is null) return Results.NotFound();
+
+            template.Schema = payload.Schema.ToJsonString();
+            template.UpdatedAt = DateTimeOffset.UtcNow;
+
+            try
+            {
+                await db.SaveChangesAsync();
+                return Results.Ok();
+            }
+            catch(Exception e)
+            {
+                return Results.Problem(e.Message);
+            }
+
+        });
+
         app.MapPost("/schemas", async ([FromForm] string userInstruction, [FromForm] IFormFile file, SchemaExtractorAgent agent, CancellationToken ct) =>
         {
             try
