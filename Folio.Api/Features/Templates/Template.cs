@@ -8,9 +8,9 @@ public class Template
 {
     public Guid Id { get; set; }
     public required string Name { get; set; }
-    [Column(TypeName = "jsonb")]
-    public required string Schema { get; set; }
     public required string Description { get; set; }
+    public required double LaplacianVarianceThreshold { get; set; }
+    public required string Schema { get; set; }
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
     public List<TemplateRule> Rules { get; set; } = [];

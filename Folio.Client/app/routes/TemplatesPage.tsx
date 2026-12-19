@@ -35,6 +35,7 @@ const TemplatesPage = () => {
       flex: 1,
     },
     { field: "description", headerName: 'Description', type: "string", flex: 2,},
+    { field: "laplacianVarianceThreshold", headerName: 'LVT', type: "number", flex: 0.5, description: "Laplacian Variance Threshold"},
     { field: "createdAt", headerName: 'Created', type: "dateTime", flex: 1, valueGetter: (v) => new Date(v)},
     { field: "updatedAt", headerName: 'Updated', type: "dateTime", flex: 1, valueGetter: (v) => new Date(v)},
     //{ field: "schema", headerName: 'Schema', type: "longText", flex: 3,},

@@ -2,6 +2,7 @@ export type TemplateWithDetails = {
   id: string;
   name: string;
   description: string;
+  laplacianVarianceThreshold: number;
   schema: string;
   rules: TemplateRule[];
   tokens: TemplateToken[];

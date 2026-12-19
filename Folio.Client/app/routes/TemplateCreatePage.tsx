@@ -1,7 +1,6 @@
 import { SchemaBuilder, type JsonSchema } from "jsonjoy-builder";
 import { useState, type ChangeEvent } from "react";
 import "jsonjoy-builder/styles.css";
-import { authFetch } from "~/api/api";
 import parseSchemaService from "~/api/parseSchemaService";
 import type { PostTemplateRequest } from "~/types/PostTemplateRequest";
 import { postTemplateService } from "~/api/postTemplateService";
@@ -33,6 +32,7 @@ const TemplateCreatePage = () => {
 
   const [name, setName] = useState<string>('');
   const [description, setDescription] = useState<string>('');
+  const [laplacianVarianceThreshold, setLaplacianVarianceThreshold] = useState<number>(800);
 
   const callParserAgent = async (e: ChangeEvent) => {
     e.preventDefault();
@@ -56,7 +56,7 @@ const TemplateCreatePage = () => {
       return
     }
 
-    const payload = { name, description, schema, rules: [] } as PostTemplateRequest;
+    const payload = { name, description, laplacianVarianceThreshold, schema, rules: [] } as PostTemplateRequest;
     try {
       setIsLoading(true);
       const template: Template = await postTemplateService(payload);
@@ -96,11 +96,32 @@ const TemplateCreatePage = () => {
           </div>
         </form>
         <form className="border-t border-gray-400 pt-5" onSubmit={handleSave}>
-          <h1 className="text-xs text-gray-700">Done with the schema? Give it a name and description, and save it.</h1>
+          <h1 className="font-extralight">Done with the schema? Give it a name and description, and save it.</h1>
           <label className="text-xs text-gray-700 mb-2">Name</label>
           <input required className="input w-full outline-none input-sm input-primary" type="text" value={name} onChange={(e) => setName(e.target.value)} />
           <label className="text-xs text-gray-700 mb-2">Description <h1 className="inline text-xs  text-gray-400">(optional)</h1></label>
           <textarea className="textarea w-full outline-none textarea-sm textarea-primary" value={description} onChange={(e) => setDescription(e.target.value)} />
+          
+          <div className="w-full">
+            <label className="text-xs text-gray-700 mb-2">Laplacian Variance Threshold</label>
+            <input type="range" min={0} max={1000} value={laplacianVarianceThreshold} onChange={(e) => setLaplacianVarianceThreshold(e.target.valueAsNumber)} className="range w-full" step={200} />
+            <div className="flex justify-between px-2.5 mt-2 text-xs">
+              <span>|</span>
+              <span>|</span>
+              <span>|</span>
+              <span>|</span>
+              <span>|</span>
+              <span>|</span>
+            </div>
+            <div className="flex justify-between px-2.5 mt-2 text-xs">
+              <span>0</span>
+              <span>200</span>
+              <span>400</span>
+              <span>600</span>
+              <span>800</span>
+              <span>1000</span>
+            </div>
+          </div>
           <button type="submit" className="btn btn-neutral w-full mt-3">Save</button>
         </form>
       </div>

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Folio.Api.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ public static class TemplateEndpoint
 {
     public static void MapTemplateEndpoints(this IEndpointRouteBuilder app)
     {
-        // Using raw SQL because the SQLite EF Core provider doesn't support native date comparison
+        // Using raw SQL because the SQLite EF Core provider doesn't support native DateTimeOffset comparison
         app.MapGet("/templates", async (FolioDbContext db) => await db.Templates.FromSqlRaw("SELECT * FROM Templates ORDER BY UpdatedAt DESC").AsNoTracking().ToListAsync());
 
         app.MapGet("/templates/{id}", async (Guid id, FolioDbContext db) =>
@@ -21,6 +22,7 @@ public static class TemplateEndpoint
                 {
                     t.Name,
                     t.Description,
+                    t.LaplacianVarianceThreshold,
                     t.CreatedAt,
                     t.UpdatedAt,
                     t.Rules,
@@ -38,7 +40,7 @@ public static class TemplateEndpoint
                 Name = payload.Name,
                 Description = payload.Description,
                 Schema = payload.Schema.ToJsonString(),
-                Rules = payload.Rules,
+                LaplacianVarianceThreshold = payload.LaplacianVarianceThreshold,
             };
 
             await db.Templates.AddAsync(template);
@@ -47,7 +49,7 @@ public static class TemplateEndpoint
             return Results.Ok(template);
         });
 
-        app.MapPatch("/templates/{id}", async (CreateTemplateRequest payload, Guid id, FolioDbContext db) =>
+        app.MapPatch("/templates/{id}", async (UpdateTemplateRequest payload, Guid id, FolioDbContext db) =>
         {
             var template = await db.Templates.FirstOrDefaultAsync(t => t.Id == id);
 
@@ -55,8 +57,7 @@ public static class TemplateEndpoint
 
             template.Name = payload.Name;
             template.Description = payload.Description;
-            template.Rules = payload.Rules;
-            template.Schema = payload.Schema.ToJsonString();
+            template.LaplacianVarianceThreshold = payload.LaplacianVarianceThreshold;
             template.UpdatedAt = DateTimeOffset.UtcNow;
 
             await db.SaveChangesAsync();
